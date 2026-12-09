@@ -368,6 +368,13 @@ const acceptAppointment = async (req, res) => {
       });
     }
 
+    if (appointment.status !== "Pending") {
+  return res.status(400).json({
+    success: false,
+    message: `Cannot approve an appointment with status: ${appointment.status}.`,
+  });
+}
+
     appointment.status = "Approved";
     await appointment.save();
 

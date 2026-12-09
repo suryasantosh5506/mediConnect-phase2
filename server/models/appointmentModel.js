@@ -65,4 +65,19 @@ const appointmentSchema = new mongoose.Schema(
   },
 );
 
+appointmentSchema.index(
+  {
+    doctor: 1,
+    appointmentDate: 1,
+    appointmentTime: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: {
+        $in: ["Pending", "Approved"],
+      },
+    },
+  }
+);
 module.exports = mongoose.model("Appointment", appointmentSchema);

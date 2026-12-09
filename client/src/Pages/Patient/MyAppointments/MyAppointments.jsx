@@ -1,3 +1,4 @@
+
 import React, { useContext, useEffect, useState } from "react";
 import axios from "axios";
 
@@ -8,40 +9,86 @@ import AppointmentCard from "../../../Components/AppointmentCard/AppointmentCard
 
 const MyAppointments = () => {
   const [appointments, setAppointments] = useState([]);
+  const [cancellingId, setCancellingId] = useState(null);
 
   const { showAlert } = useContext(ShowAlertMessageContext);
   const { jwtToken } = useContext(AuthContext);
 
-  useEffect(() => {
-    const getAppointments = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:3000/api/appointments/my",
-          {
-            headers: {
-              Authorization: `Bearer ${jwtToken}`,
-            },
+  // Fetch appointments
+  const getAppointments = async () => {
+    try {
+      const response = await axios.get(
+        "http://localhost:3000/api/appointments/my",
+        {
+          headers: {
+            Authorization: `Bearer ${jwtToken}`,
           },
-        );
+        }
+      );
 
-        setAppointments(response.data.data);
-      } catch (err) {
-        showAlert(
-          "error",
-          err.response?.data?.message || "Failed to fetch appointments.",
-        );
-      }
-    };
+      setAppointments(response.data.data);
+    } catch (err) {
+      showAlert(
+        "error",
+        err.response?.data?.message || "Failed to fetch appointments."
+      );
+    }
+  };
 
-    getAppointments();
+  useEffect(() => {
+    if (jwtToken) {
+      getAppointments();
+    }
   }, [jwtToken]);
+
+  // Cancel appointment
+  const handleCancelAppointment = async (appointmentId) => {
+    try {
+      setCancellingId(appointmentId);
+
+      const response = await axios.patch(
+        `http://localhost:3000/api/appointments/${appointmentId}/cancel`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${jwtToken}`,
+          },
+        }
+      );
+
+      // Update the appointment status in frontend
+      setAppointments((prevAppointments) =>
+        prevAppointments.map((appointment) =>
+          appointment._id === appointmentId
+            ? { ...appointment, status: "Cancelled" }
+            : appointment
+        )
+      );
+
+      showAlert(
+        "success",
+        response.data.message || "Appointment cancelled successfully."
+      );
+
+    } catch (err) {
+      showAlert(
+        "error",
+        err.response?.data?.message || "Failed to cancel appointment."
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 py-16">
       <div className="max-w-7xl mx-auto px-8">
+
         {/* Heading */}
         <div className="mb-10">
-          <h1 className="text-5xl font-bold text-gray-900">My Appointments</h1>
+          <h1 className="text-5xl font-bold text-gray-900">
+            My Appointments
+          </h1>
 
           <p className="text-gray-600 mt-3 text-lg">
             View and manage your booked appointments.
@@ -67,6 +114,8 @@ const MyAppointments = () => {
               <AppointmentCard
                 key={appointment._id}
                 appointment={appointment}
+                onCancel={handleCancelAppointment}
+                cancelling={cancellingId === appointment._id}
               />
             ))}
           </div>
